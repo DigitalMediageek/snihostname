@@ -1,0 +1,19 @@
+spring.application.name: SNIHostName
+
+spring:
+  ssl:
+    bundle:
+      jks:
+        default:
+          keystore:
+            location: classpath:fakeserver.pfx
+            password: ""
+            type: "PKCS12"
+          truststore:
+            location: classpath:fake-ca.pfx
+            password: ""
+            type: "PKCS12"
+server:
+  ssl:
+    bundle: default
+  port: 8443
