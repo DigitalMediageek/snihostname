@@ -1,6 +1,8 @@
 package com.example.snihostname.tls;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.codec.binary.Hex;
+
 import javax.net.ssl.ExtendedSSLSession;
 import javax.net.ssl.SNIServerName;
 import javax.net.ssl.SSLEngine;
@@ -38,11 +40,14 @@ public class SniCapturingKeyManager extends X509ExtendedKeyManager {
     @Override
     public String chooseEngineServerAlias(String keyType, Principal[] issuers, SSLEngine engine) {
         SSLSession session = engine.getHandshakeSession();
+        String sessionString = null == session ? "(not set)" : Hex.encodeHexString(session.getId());
+        log.info("Current SSL session: {}", sessionString);
         if (session instanceof ExtendedSSLSession extSession) {
             List<SNIServerName> sniNames = extSession.getRequestedServerNames();
             if (sniNames != null && !sniNames.isEmpty()) {
                 String sni = new String(sniNames.get(0).getEncoded(), StandardCharsets.UTF_8);
-                log.info("Sni capturing hostname {}", sni);
+                SniSessionCache.get().putHostname(session.getId(), sni);
+                log.info("Sni capturing hostname {} for session {}", sni, sessionString);
             }
         }
         return delegate.chooseEngineServerAlias(keyType, issuers, engine);

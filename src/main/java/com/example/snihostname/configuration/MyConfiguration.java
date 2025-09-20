@@ -1,6 +1,7 @@
 package com.example.snihostname.configuration;
 
 import com.example.snihostname.tls.SniCapturingJSSEImplementation;
+import com.example.snihostname.tls.SniSessionCache;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,12 +21,21 @@ import java.io.IOException;
 @Slf4j
 public class MyConfiguration {
 
+    public static final String JAKARTA_SERVLET_REQUEST_SSL_SESSION_ID = "jakarta.servlet.request.ssl_session_id";
+
     public static class MyFilter extends OncePerRequestFilter {
 
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
             log.info("hostname: {}", request.getRemoteHost());
             filterChain.doFilter(request, response);
+            String sslSessionId = (String) request.getAttribute(JAKARTA_SERVLET_REQUEST_SSL_SESSION_ID);
+            String sniHostName = null;
+            if (null != sslSessionId) {
+                log.info("SSL session id {}", sslSessionId);
+                sniHostName = SniSessionCache.get().getHostname(sslSessionId);
+                log.info("sniHostName {}", sniHostName);
+            }
         }
     }
 
